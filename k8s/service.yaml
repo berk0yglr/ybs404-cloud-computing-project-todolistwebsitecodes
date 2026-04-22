@@ -1,0 +1,68 @@
+# k8s/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: taskflow-frontend-service
+  namespace: taskflow
+  labels:
+    app: taskflow-frontend
+spec:
+  selector:
+    app: taskflow-frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
+  type: ClusterIP
+
+---
+# k8s/hpa.yaml — Horizontal Pod Autoscaler
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: taskflow-frontend-hpa
+  namespace: taskflow
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: taskflow-frontend
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 65
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 75
+
+---
+# k8s/configmap.yaml — Environment Variables
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: taskflow-config
+  namespace: taskflow
+data:
+  REACT_APP_TODO_SERVICE_URL: "http://todo-service:3001/api/todos"
+  REACT_APP_AUTH_SERVICE_URL: "http://auth-service:3002/api/auth"
+  REACT_APP_ANALYTICS_SERVICE_URL: "http://analytics-service:3003/api/analytics"
+  REACT_APP_ENV: "production"
+
+---
+# k8s/namespace.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: taskflow
+  labels:
+    app: taskflow
+    environment: production

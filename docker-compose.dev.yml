@@ -1,0 +1,85 @@
+version: "3.9"
+
+services:
+  # ── Frontend ─────────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+    environment:
+      - REACT_APP_TODO_SERVICE_URL=http://localhost:3001/api/todos
+      - REACT_APP_AUTH_SERVICE_URL=http://localhost:3002/api/auth
+      - REACT_APP_ANALYTICS_SERVICE_URL=http://localhost:3003/api/analytics
+      - CHOKIDAR_USEPOLLING=true
+    command: npm start
+    depends_on:
+      - todo-service
+      - auth-service
+    networks:
+      - taskflow-net
+
+  # ── Todo Microservice ─────────────────────────────────────────────────────
+  todo-service:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - ./services/todo:/app
+    ports:
+      - "3001:3001"
+    command: sh -c "npm ci && node index.js"
+    environment:
+      - PORT=3001
+      - MONGO_URI=mongodb://mongo:27017/taskflow
+    depends_on:
+      - mongo
+    networks:
+      - taskflow-net
+
+  # ── Auth Microservice ─────────────────────────────────────────────────────
+  auth-service:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - ./services/auth:/app
+    ports:
+      - "3002:3002"
+    command: sh -c "npm ci && node index.js"
+    environment:
+      - PORT=3002
+      - JWT_SECRET=change-me-in-production
+      - MONGO_URI=mongodb://mongo:27017/taskflow-auth
+    depends_on:
+      - mongo
+    networks:
+      - taskflow-net
+
+  # ── MongoDB ───────────────────────────────────────────────────────────────
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - taskflow-net
+
+  # ── Redis ─────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - taskflow-net
+
+volumes:
+  mongo-data:
+
+networks:
+  taskflow-net:
+    driver: bridge

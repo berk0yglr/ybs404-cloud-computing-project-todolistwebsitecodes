@@ -1,0 +1,33 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+bases:
+  - ../../base
+
+# Production image tags
+images:
+  - name: YOUR_REGISTRY/taskflow-frontend
+    newTag: "1.0.0"
+  - name: YOUR_REGISTRY/taskflow-todo-service
+    newTag: "1.0.0"
+  - name: YOUR_REGISTRY/taskflow-auth-service
+    newTag: "1.0.0"
+  - name: YOUR_REGISTRY/taskflow-gateway
+    newTag: "1.0.0"
+
+# Scale up for production
+patches:
+  - target:
+      kind: Deployment
+      name: frontend
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 3
+  - target:
+      kind: Deployment
+      name: todo-service
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 3

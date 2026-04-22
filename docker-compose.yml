@@ -1,0 +1,52 @@
+version: '3.9'
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        REACT_APP_API_GATEWAY_URL: http://localhost:8080/api
+    ports:
+      - "3000:80"
+    depends_on:
+      - gateway
+    networks:
+      - taskflow
+
+  gateway:
+    build: ./backend/gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - TODO_SERVICE_URL=http://todo-service:3001
+      - AUTH_SERVICE_URL=http://auth-service:3002
+      - ALLOWED_ORIGINS=http://localhost:3000
+    depends_on:
+      - todo-service
+      - auth-service
+    networks:
+      - taskflow
+
+  todo-service:
+    build: ./backend/todo-service
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - NODE_ENV=production
+    networks:
+      - taskflow
+
+  auth-service:
+    build: ./backend/auth-service
+    ports:
+      - "3002:3002"
+    environment:
+      - PORT=3002
+      - NODE_ENV=production
+    networks:
+      - taskflow
+
+networks:
+  taskflow:
+    driver: bridge
